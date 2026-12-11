@@ -5,6 +5,14 @@ The robot responds to voice commands and performs multiple animated movements in
 
 <img width="1310" height="1201" alt="robot" src="https://github.com/user-attachments/assets/77abca19-3e70-4f05-8071-66625f3b2e0b" />
 
+# Demo
+
+<p align="center">
+  <a href="media/perpetro-demo.mp4"><img src="media/perpetro-demo.gif" width="288" alt="PerPetro XIAO responding to voice commands"></a>
+</p>
+
+<p align="center"><a href="media/perpetro-demo.mp4">Watch the full video with sound (MP4)</a></p>
+
 ---
 
 # Features
