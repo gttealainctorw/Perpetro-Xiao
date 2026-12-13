@@ -264,7 +264,7 @@ The project uses:
 
 ## Safe transitions between commands
 
-Before every movement the robot looks at its current posture (standing, sitting, lying, other) and returns to a stand **slowly and one leg pair at a time** (speed limited by `careful_dps`, 90 deg/s by default), so it no longer jumps or tips backwards when it goes from one command to another. From sitting it gets up like a dog, through the play bow: chest down first (when sitting, the weight of the figure is behind the tucked rear feet, so lifting the hips straight away tips it over backwards), then the rear, then the front. From lying flat it uses a dedicated get-up sequence. The same chest-down rule is used whenever the rear legs must swing back a lot. After each movement it pauses (`settle_ms`) before accepting a new command.
+Before every movement the robot looks at its current posture (standing, sitting, lying, other) and returns to a stand **slowly and one leg pair at a time** (speed limited by `careful_dps`, 90 deg/s by default), so it no longer jumps or tips backwards when it goes from one command to another. From sitting, the front legs first go down as when lying down (chest on the floor: when sitting, the weight of the figure is behind the tucked rear feet, so lifting the hips straight away tips it over backwards), then rear and front legs rise together, slowly. From lying flat it uses a dedicated get-up sequence. The same chest-down rule is used whenever the rear legs must swing back a lot. After each movement it pauses (`settle_ms`) before accepting a new command.
 
 ## Serial console (tests & calibration)
 
