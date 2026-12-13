@@ -65,6 +65,8 @@
     th, td { text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
     th { font-size: .85rem; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
     td:first-child { white-space: nowrap; font-weight: 600; }
+    td code { overflow-wrap: anywhere; }
+    main section { overflow-x: auto; }
     details { border-top: 1px solid var(--line); padding: 10px 0; }
     details:first-of-type { border-top: 0; }
     summary { cursor: pointer; font-weight: 600; }
@@ -76,6 +78,8 @@
       .hero img { max-width: 420px; margin: 0 auto; display: block; }
       .grid2 { grid-template-columns: 1fr; }
       .hero h1 { font-size: 1.7rem; }
+      td:first-child { white-space: normal; }
+      main section { padding: 18px 16px; }
     }
   </style>
 </head>
