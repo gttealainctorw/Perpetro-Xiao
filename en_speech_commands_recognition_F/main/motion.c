@@ -296,7 +296,11 @@ static void motion_task(void *arg)
     motion_req_t req;
     for (;;) {
         TickType_t wait = portMAX_DELAY;
-        if (servo_hal_attached() && g_cfg.idle_detach_ms > 0) {
+        // Release the torque only when lying with the belly on the floor. Standing or sitting
+        // with the servos released, the body (heavy at the back) sags; when the next command
+        // re-grabs the legs they snap back to the last pose at full speed, and that kick flipped
+        // the robot over backwards. So in any posture that stands on its legs, keep holding.
+        if (servo_hal_attached() && g_cfg.idle_detach_ms > 0 && mv_posture() == POSTURE_LIE) {
             wait = pdMS_TO_TICKS(g_cfg.idle_detach_ms);
         }
         if (xQueueReceive(s_queue, &req, wait) != pdTRUE) {

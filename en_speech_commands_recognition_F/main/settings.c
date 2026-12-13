@@ -88,7 +88,7 @@ static const key_desc_t KEYS[] = {
     {"max_br", T_F32, F(max_deg[LEG_BR]), 90, 180, "soft upper limit BR (deg)"},
     {"careful_dps", T_F32, F(careful_dps), 20, 400, "max speed of safe transitions (deg/s)"},
     {"settle_ms", T_U16, F(settle_ms), 0, 3000, "pause after each command"},
-    {"idle_detach_ms", T_U16, F(idle_detach_ms), 0, 60000, "release torque when idle (0 = hold)"},
+    {"idle_detach_ms", T_U16, F(idle_detach_ms), 0, 60000, "release torque when idle lying down (0 = always hold)"},
     {"gait_type", T_U8, F(gait_type), 0, 1, "0 = crawl (original), 1 = trot (diagonal)"},
     {"gait_dir", T_I8, F(gait_dir), -1, 1, "+1/-1, flip if walk goes backwards"},
     {"gait_freq", T_F32, F(gait_freq_hz), 0.3f, 3.0f, "gait cycles per second"},
