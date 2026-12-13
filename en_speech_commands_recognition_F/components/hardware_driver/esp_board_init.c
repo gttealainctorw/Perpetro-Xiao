@@ -23,7 +23,6 @@
 #include "sdmmc_cmd.h"
 #include "esp_board_init.h"
 
-static const char *TAG = "hardware";
 
 esp_err_t esp_board_init(uint32_t sample_rate, int channel_format, int bits_per_chan)
 {

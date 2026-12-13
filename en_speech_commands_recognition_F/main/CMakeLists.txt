@@ -1,15 +1,20 @@
-set(srcs
-    main.c
-    servo.c
-    speech_commands_action.c
-    )
-
-set(requires
-    hardware_driver
-    )
-
-idf_component_register(SRCS ${srcs}
-                       INCLUDE_DIRS include
-                       REQUIRES ${requires})
-
-component_compile_options(-w)
+idf_component_register(
+    SRCS
+        main.c
+        settings.c
+        servo_hal.c
+        motion.c
+        animations.c
+        gait.c
+        commands.c
+        voice.c
+        status_led.c
+        console_cmds.c
+    INCLUDE_DIRS include
+    REQUIRES
+        hardware_driver
+        driver
+        esp_timer
+        nvs_flash
+        console
+)

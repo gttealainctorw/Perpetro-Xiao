@@ -1,4 +1,5 @@
-# Espressif ESP32 Partition Table
-# Name,  Type, SubType, Offset,  Size
-factory, app,  factory, 0x010000, 2048k
-model,  data, spiffs,         , 5168K,
+# PerPetro-XIAO partition table (8 MB flash)
+# Name,  Type, SubType, Offset,   Size
+nvs,     data, nvs,     0x9000,   0x6000
+factory, app,  factory, 0x10000,  2048K
+model,   data, spiffs,  ,         5168K
