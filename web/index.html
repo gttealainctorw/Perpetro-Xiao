@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PerPetro-Xiao · Web Flasher</title>
+  <meta name="description" content="Flash the PerPetro-Xiao voice-controlled quadruped firmware to a XIAO ESP32-S3 Sense straight from the browser. Nothing to install.">
+  <link rel="icon" href="assets/robot.jpg">
+  <script type="module" src="https://unpkg.com/esp-web-tools@10/dist/web/install-button.js?module"></script>
+  <style>
+    :root {
+      --red: #b3191f;
+      --red-dark: #8c1217;
+      --ink: #1d2330;
+      --muted: #5b6474;
+      --line: #e3e6ec;
+      --bg: #f6f7f9;
+      --card: #ffffff;
+      --ok: #1e7a46;
+      --warn-bg: #fff6e5;
+      --warn-line: #f0c46b;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      color: var(--ink);
+      background: var(--bg);
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; line-height: 1.55; }
+    a { color: var(--red); }
+    code, kbd { font-family: ui-monospace, "Cascadia Code", Consolas, monospace; font-size: .92em; }
+    kbd { border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 4px; padding: 0 .35em; background: #fff; }
+
+    header { background: var(--card); border-bottom: 1px solid var(--line); }
+    .wrap { max-width: 980px; margin: 0 auto; padding: 0 20px; }
+    .topbar { display: flex; align-items: center; justify-content: space-between; height: 56px; }
+    .brand { font-weight: 700; letter-spacing: .02em; }
+    .brand span { color: var(--red); }
+    .topbar a { text-decoration: none; font-size: .95rem; }
+
+    .hero { display: grid; grid-template-columns: 1.1fr .9fr; gap: 36px; align-items: center; padding: 40px 0 44px; }
+    .hero h1 { font-size: 2.1rem; line-height: 1.2; margin: 0 0 12px; }
+    .hero p.lead { color: var(--muted); font-size: 1.08rem; margin: 0 0 24px; }
+    .hero img { width: 100%; height: auto; border-radius: 14px; background: #fff; border: 1px solid var(--line); }
+
+    .install { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; }
+    .btn {
+      appearance: none; border: 0; cursor: pointer; border-radius: 10px;
+      background: var(--red); color: #fff; font-size: 1.05rem; font-weight: 600;
+      padding: 14px 26px; box-shadow: 0 2px 0 var(--red-dark);
+    }
+    .btn:hover { background: var(--red-dark); }
+    .btn:focus-visible { outline: 3px solid #f3b6b8; outline-offset: 2px; }
+    .meta { color: var(--muted); font-size: .9rem; }
+    .notice {
+      margin-top: 18px; padding: 12px 14px; border-radius: 10px;
+      background: var(--warn-bg); border: 1px solid var(--warn-line); font-size: .95rem;
+    }
+    esp-web-install-button [slot="unsupported"], esp-web-install-button [slot="not-allowed"] { display: block; }
+
+    main section { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 24px 26px; margin-bottom: 20px; }
+    main h2 { font-size: 1.25rem; margin: 0 0 12px; }
+    ol.steps { padding-left: 1.3em; margin: 0; }
+    ol.steps li { margin: 0 0 10px; }
+    .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+    table { width: 100%; border-collapse: collapse; font-size: .95rem; }
+    th, td { text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+    th { font-size: .85rem; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+    td:first-child { white-space: nowrap; font-weight: 600; }
+    details { border-top: 1px solid var(--line); padding: 10px 0; }
+    details:first-of-type { border-top: 0; }
+    summary { cursor: pointer; font-weight: 600; }
+    details p, details ul { margin: 8px 0 0; color: var(--muted); }
+    footer { color: var(--muted); font-size: .88rem; padding: 10px 0 40px; text-align: center; }
+
+    @media (max-width: 760px) {
+      .hero { grid-template-columns: 1fr; padding-top: 24px; }
+      .hero img { max-width: 420px; margin: 0 auto; display: block; }
+      .grid2 { grid-template-columns: 1fr; }
+      .hero h1 { font-size: 1.7rem; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap topbar">
+      <div class="brand">PerPetro<span>-Xiao</span></div>
+      <a href="https://github.com/gttealainctorw/Perpetro-Xiao">GitHub repository →</a>
+    </div>
+  </header>
+
+  <div class="wrap">
+    <div class="hero">
+      <div>
+        <h1>Flash your robot from the browser</h1>
+        <p class="lead">Install the latest PerPetro-Xiao firmware on a XIAO ESP32-S3 Sense with one click.
+          No ESP-IDF, no drivers, no downloads: the browser talks to the board over USB.</p>
+
+        <div class="install">
+          <esp-web-install-button manifest="manifest.json">
+            <button slot="activate" class="btn">Connect &amp; install</button>
+            <span slot="unsupported" class="notice">
+              Your browser cannot talk to USB devices. Open this page in <strong>Google Chrome</strong> or
+              <strong>Microsoft Edge</strong> on a computer (Windows, macOS, Linux or ChromeOS).
+            </span>
+            <span slot="not-allowed" class="notice">
+              Web Serial only works on a secure page. Open this page over <code>https://</code>.
+            </span>
+          </esp-web-install-button>
+          <span class="meta" id="fw-version">Loading firmware information…</span>
+        </div>
+
+        <div class="notice">
+          <strong>Before you start:</strong> close any other program using the board's serial port
+          (for example <code>idf.py monitor</code>, Arduino IDE or <code>perpetro_cli.py</code>).
+        </div>
+      </div>
+      <img src="assets/robot.jpg" alt="The PerPetro-Xiao quadruped robot: white and red 3D-printed body on four legs" width="900" height="825">
+    </div>
+  </div>
+
+  <main class="wrap">
+    <section>
+      <h2>How to flash</h2>
+      <ol class="steps">
+        <li>Connect the XIAO ESP32-S3 Sense to the computer with a <strong>USB-C data cable</strong>
+          (some cables only charge). The robot can stay switched off: USB powers the board.</li>
+        <li>Click <strong>Connect &amp; install</strong> and choose the board in the list. It usually shows as
+          <em>USB JTAG/serial debug unit</em> (or <em>ESP32-S3</em>).</li>
+        <li>Choose <strong>Install PerPetro-Xiao</strong>. Leave <em>Erase device</em> unticked to keep your leg
+          calibration and settings; tick it only for a completely clean install.</li>
+        <li>Wait until it says <em>Installation complete</em> (about 1–2 minutes: the speech models are ~3 MB).
+          Do not unplug the cable while it writes.</li>
+        <li>The board restarts by itself. Switch the robot on, say <strong>“Jarvis”</strong>, wait for the
+          left paw to rise, then give a command.</li>
+      </ol>
+    </section>
+
+    <div class="grid2">
+      <section>
+        <h2>Try these commands</h2>
+        <table>
+          <thead><tr><th>Say</th><th>The robot…</th></tr></thead>
+          <tbody>
+            <tr><td>sit down</td><td>sits</td></tr>
+            <tr><td>lie down</td><td>lies flat</td></tr>
+            <tr><td>stand up</td><td>gets up carefully</td></tr>
+            <tr><td>walk forward</td><td>walks until you say <em>stop</em></td></tr>
+            <tr><td>turn left / right</td><td>turns in place</td></tr>
+            <tr><td>dance</td><td>dances</td></tr>
+            <tr><td>give me your paw</td><td>offers its paw</td></tr>
+            <tr><td>good boy</td><td>wags</td></tr>
+            <tr><td>stop</td><td>stops and stands</td></tr>
+          </tbody>
+        </table>
+        <p class="meta">24 actions and 58 phrases in total: see the
+          <a href="https://github.com/gttealainctorw/Perpetro-Xiao#supported-commands">full list</a>.
+          After a command the robot keeps listening for 8 s, so you can chain commands without saying “Jarvis” again.</p>
+      </section>
+
+      <section>
+        <h2>Troubleshooting</h2>
+        <details>
+          <summary>The board does not appear in the list</summary>
+          <ul>
+            <li>Try another USB-C cable: many cables carry power only.</li>
+            <li>Put the board in download mode: hold the <kbd>B</kbd> (BOOT) button, plug in the cable,
+              then release it. Click <strong>Connect &amp; install</strong> again.</li>
+            <li>On Linux, add your user to the <code>dialout</code> group and log in again.</li>
+          </ul>
+        </details>
+        <details>
+          <summary>“Failed to open serial port” or the port is busy</summary>
+          <p>Another program has the port open. Close serial monitors and other browser tabs that use the board,
+            then reload this page.</p>
+        </details>
+        <details>
+          <summary>Installation stops halfway</summary>
+          <p>Use a USB port directly on the computer (not a hub), enter download mode with the BOOT button and
+            try again. A failed install is harmless: just flash again.</p>
+        </details>
+        <details>
+          <summary>It installed, but the robot behaves strangely</summary>
+          <p>Flash again with <em>Erase device</em> ticked to clear old settings, then calibrate the legs
+            (see the <a href="https://github.com/gttealainctorw/Perpetro-Xiao#calibrating-the-legs">README</a>).</p>
+        </details>
+        <details>
+          <summary>See what the robot is doing</summary>
+          <p>Click <strong>Connect &amp; install</strong> → <strong>Logs &amp; console</strong> to watch the boot log and
+            what the robot hears. You can also type console commands there, such as <code>status</code> or
+            <code>play dance</code>.</p>
+        </details>
+      </section>
+    </div>
+
+    <section>
+      <h2>What gets installed</h2>
+      <p class="meta" style="margin-top:0">The firmware is built automatically by GitHub Actions from the <code>main</code>
+        branch of the repository with ESP-IDF v5.3.1, so this page always offers the latest version.</p>
+      <table>
+        <thead><tr><th>Part</th><th>Address</th><th>Contents</th></tr></thead>
+        <tbody id="parts">
+          <tr><td colspan="3" class="meta">Loading…</td></tr>
+        </tbody>
+      </table>
+      <p class="meta">The settings partition (NVS, <code>0x9000</code>) is not written, so your calibration survives
+        updates unless you choose <em>Erase device</em>.</p>
+    </section>
+  </main>
+
+  <footer class="wrap">
+    PerPetro-Xiao · open-source voice-controlled quadruped ·
+    <a href="https://github.com/gttealainctorw/Perpetro-Xiao">source code</a> ·
+    flashing by <a href="https://esphome.github.io/esp-web-tools/">ESP Web Tools</a>
+  </footer>
+
+  <script>
+    const LABELS = {
+      0x0: "Bootloader",
+      0x8000: "Partition table",
+      0x10000: "Application",
+      0x210000: "Speech models (WakeNet + MultiNet7)",
+    };
+    const kb = (n) => n >= 1048576 ? (n / 1048576).toFixed(1) + " MB" : Math.round(n / 1024) + " KB";
+
+    fetch("manifest.json", { cache: "no-store" })
+      .then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); })
+      .then((m) => {
+        const built = m.build_date ? new Date(m.build_date).toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" }) : "";
+        document.getElementById("fw-version").textContent =
+          `Firmware ${m.version}${built ? " · built " + built : ""}`;
+        const rows = m.builds[0].parts.map((p) => {
+          const size = p.size ? ` (${kb(p.size)})` : "";
+          return `<tr><td>${LABELS[p.offset] || p.path.split("/").pop()}</td>` +
+                 `<td><code>0x${p.offset.toString(16)}</code></td>` +
+                 `<td><code>${p.path.split("/").pop()}</code>${size}</td></tr>`;
+        });
+        document.getElementById("parts").innerHTML = rows.join("");
+      })
+      .catch(() => {
+        document.getElementById("fw-version").textContent = "Firmware information unavailable.";
+        document.getElementById("parts").innerHTML =
+          '<tr><td colspan="3" class="meta">Could not load manifest.json.</td></tr>';
+      });
+  </script>
+</body>
+</html>

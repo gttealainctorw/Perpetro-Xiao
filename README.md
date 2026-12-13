@@ -2,6 +2,8 @@
 
 PerPetro XIAO is a compact, 3D-printed quadruped robot built around the Seeed Studio **XIAO ESP32S3 Sense**. It understands spoken English commands entirely on-device (ESP-Skainet: WakeNet + MultiNet7) — no cloud, no app, no Wi-Fi — and answers with more than twenty animated movements: sitting, lying down, stretching, walking, turning, waving, dancing and more.
 
+> **Flash it from your browser:** open the **[PerPetro-Xiao Web Flasher](https://gttealainctorw.github.io/Perpetro-Xiao/)** in Chrome or Edge, plug in the XIAO and click *Connect & install*. Nothing to download.
+
 <img width="1310" height="1201" alt="PerPetro XIAO robot" src="https://github.com/user-attachments/assets/77abca19-3e70-4f05-8071-66625f3b2e0b" />
 
 ## Demo
@@ -22,6 +24,7 @@ PerPetro XIAO is a compact, 3D-printed quadruped robot built around the Seeed St
 - [Hardware](#hardware)
 - [Assembly](#assembly)
 - [Firmware](#firmware)
+- [Flash from the Browser](#flash-from-the-browser)
 - [Getting Started (Build & Flash)](#getting-started-build--flash)
 - [Serial Console](#serial-console)
 - [Troubleshooting](#troubleshooting)
@@ -41,6 +44,7 @@ PerPetro XIAO is a compact, 3D-printed quadruped robot built around the Seeed St
 - **"I heard you" feedback** — raises its left paw and turns on the LED when it hears "Jarvis"
 - **Tunable without rebuilding** — serial console for tests, calibration and voice settings
 - **Fully wireless** — 3.7 V LiPo battery with an on-board charger
+- **One-click install** — [web flasher](https://gttealainctorw.github.io/Perpetro-Xiao/): flash the latest firmware from Chrome or Edge, no tools needed
 - **Open source** — ESP-IDF firmware, 3D models and documentation
 
 ---
@@ -238,7 +242,32 @@ In short: **above 90° the foot moves away from the body centre.** Soft limits k
 
 ---
 
+## Flash from the Browser
+
+The quickest way to install or update the firmware — no ESP-IDF, drivers or downloads:
+
+1. Open **[https://gttealainctorw.github.io/Perpetro-Xiao/](https://gttealainctorw.github.io/Perpetro-Xiao/)** in **Google Chrome** or **Microsoft Edge** on a computer (the browser must support Web Serial; Firefox and Safari do not).
+2. Connect the XIAO with a USB-C **data** cable and close any serial monitor that has the port open.
+3. Click **Connect & install**, pick the board (*USB JTAG/serial debug unit*) and choose **Install PerPetro-Xiao**.
+4. Leave **Erase device** unticked to keep your leg calibration; tick it for a completely clean install.
+5. When it finishes, the board restarts: say **"Jarvis"**, then a command.
+
+If the board is not listed, hold **BOOT** while plugging in the cable and try again. The same page has **Logs & console** to watch the serial output and type console commands.
+
+The page lives in [`web/`](web). On every push to `main`, GitHub Actions builds the firmware, assembles the page with [`tools/make_web_flasher.py`](tools/make_web_flasher.py) and publishes it to GitHub Pages, so it always offers the latest `main`. Each binary is written at its own address, so the NVS settings partition is not touched. To preview it locally after `idf.py build`:
+
+```powershell
+python tools\make_web_flasher.py en_speech_commands_recognition_F\build _site
+python -m http.server -d _site 8000
+```
+
+Then open `http://localhost:8000` (Web Serial needs `https` or `localhost`).
+
+---
+
 ## Getting Started (Build & Flash)
+
+Build the firmware yourself if you want to change it.
 
 ### Requirements
 
