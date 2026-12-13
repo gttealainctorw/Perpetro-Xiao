@@ -164,22 +164,26 @@ bool mv_careful(pose_t target)
         // Small correction: all legs together is stable enough
         return mv_to(target, careful_ms(d_max), EASE_MINJERK) && mv_hold(100);
     }
-    // Rear legs swinging back raise the hips. If the weight is still over the rear feet the
-    // robot tips backwards (seen on the real robot), so first shift the weight forward by
-    // moving the front feet back a little, then straighten the rear legs.
+    // Rear legs swinging back (towards 90) lift the hips. When sitting, the rear feet are tucked
+    // forward and the centre of mass (high, with the figure on top) is BEHIND them: lifting the
+    // hips then tips the robot over backwards (seen on the real robot). So first put the chest
+    // down (front feet forward): the body tilts nose-down and the weight moves forward; then lift
+    // the rear (ends like the play bow); then straighten the front legs.
     const float rear_back = fmaxf(s_cur.a[LEG_BL] - target.a[LEG_BL], s_cur.a[LEG_BR] - target.a[LEG_BR]);
     if (rear_back > 15.0f) {
-        pose_t lean = s_cur;
-        lean.a[LEG_FL] = fminf(s_cur.a[LEG_FL], target.a[LEG_FL]) - 12.0f;
-        lean.a[LEG_FR] = fminf(s_cur.a[LEG_FR], target.a[LEG_FR]) - 12.0f;
-        const float d_lean = pair_delta(&s_cur, &lean, LEG_FL, LEG_FR);
-        if (!mv_to(lean, careful_ms(d_lean) + 150, EASE_MINJERK) || !mv_hold(200)) {
+        const float rear_off = fmaxf(s_cur.a[LEG_BL], s_cur.a[LEG_BR]) - 90.0f;
+        const float chest = fminf(150.0f, fmaxf(90.0f + rear_off + 15.0f, fmaxf(target.a[LEG_FL], target.a[LEG_FR])));
+        pose_t down = s_cur;
+        down.a[LEG_FL] = fmaxf(s_cur.a[LEG_FL], chest);
+        down.a[LEG_FR] = fmaxf(s_cur.a[LEG_FR], chest);
+        const float d_down = pair_delta(&s_cur, &down, LEG_FL, LEG_FR);
+        if (d_down >= 0.5f && (!mv_to(down, careful_ms(d_down) + 200, EASE_MINJERK) || !mv_hold(250))) {
             return false;
         }
-        pose_t rear_done = lean;
+        pose_t rear_done = s_cur;
         rear_done.a[LEG_BL] = target.a[LEG_BL];
         rear_done.a[LEG_BR] = target.a[LEG_BR];
-        if (!mv_to(rear_done, careful_ms(rear_back) * 3 / 2, EASE_MINJERK) || !mv_hold(200)) {
+        if (!mv_to(rear_done, careful_ms(rear_back) * 3 / 2, EASE_MINJERK) || !mv_hold(250)) {
             return false;
         }
         const float d_front_end = pair_delta(&s_cur, &target, LEG_FL, LEG_FR);
@@ -240,14 +244,14 @@ const char *posture_name(posture_t p)
 bool mv_stand_safely(void)
 {
     if (mv_posture() == POSTURE_SIT) {
-        // Getting up from sitting = the sit sequence in reverse: lean forward first so the
-        // weight is over the front legs, then straighten the rear legs slowly.
-        pose_t c = mv_pose();
+        // Getting up from sitting like a dog, through the play bow: chest down first (the weight
+        // goes forward, in front of the tucked rear feet), then lift the rear, then the front.
+        const pose_t c = mv_pose();
         const keyframe_t from_sit[] = {
-            {POSE(75, 75, c.a[LEG_BL], c.a[LEG_BR]), 700, 300}, // weight onto the front legs
-            {POSE(75, 75, 115, 115), 900, 250},                  // hips start to rise
-            {POSE(80, 80, 95, 95), 900, 250},
-            {POSE_STAND, 700, 200},
+            {POSE(150, 150, c.a[LEG_BL], c.a[LEG_BR]), 1000, 300}, // chest down, still sitting
+            {POSE(150, 150, 85, 85), 1300, 300},                   // rear up -> play bow
+            {POSE(115, 115, 88, 88), 700, 150},
+            {POSE_STAND, 600, 200},
         };
         return mv_keyframes(from_sit, sizeof(from_sit) / sizeof(from_sit[0]));
     }
