@@ -3,7 +3,8 @@
  *
  *   help                       list commands
  *   play <name>                run a movement: goodboy sit lie stretch walk dance stand back
- *                              left right hello shake bow wiggle sleep nod
+ *                              left right hello shake bow wiggle sleep party pushups happy
+ *                              playdead scratch march rock spin ack
  *   stop                       abort and stand up carefully
  *   pose <fl> <fr> <bl> <br>   move carefully to a pose (logical degrees, 90 = straight down)
  *   status                     posture, pose, pulses, voice state, mic level
@@ -41,7 +42,8 @@ static void print_result(motion_result_t r)
 static int cmd_play(int argc, char **argv)
 {
     if (argc != 2) {
-        printf("usage: play <goodboy|sit|lie|stretch|walk|dance|stand|back|left|right|hello|shake|bow|wiggle|sleep|nod>\n");
+        printf("usage: play <goodboy|sit|lie|stretch|walk|dance|stand|back|left|right|hello|shake|bow|wiggle|sleep|"
+               "party|pushups|happy|playdead|scratch|march|rock|spin|ack>\n");
         return 1;
     }
     cmd_t c = cmd_from_name(argv[1]);

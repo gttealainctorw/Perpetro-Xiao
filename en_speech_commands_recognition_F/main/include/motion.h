@@ -30,7 +30,7 @@ motion_result_t motion_request_pose(pose_t pose);
 /* Abort the running command and return carefully to stand (or just stand if idle). */
 void motion_stop(void);
 
-/* True while a command (not the wake-word nod) runs, including its settle pause. */
+/* True while a command (not the wake-word acknowledgement) runs, including its settle pause. */
 bool motion_busy(void);
 
 void motion_print_status(void);

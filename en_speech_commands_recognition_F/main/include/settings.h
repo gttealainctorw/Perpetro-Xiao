@@ -50,7 +50,7 @@ typedef struct {
     float min_prob;         // reject recognised commands below this probability
     float stop_min_prob;    // "stop" heard while moving must reach this probability
     uint16_t listen_ms;     // keep listening this long after wake word / last action
-    uint8_t wake_nod;       // 1 = small head nod when the wake word is heard
+    uint8_t wake_ack;       // gesture when the wake word is heard: 0 none, 1 raise left paw, 2 nod
 } settings_t;
 
 extern settings_t g_cfg;

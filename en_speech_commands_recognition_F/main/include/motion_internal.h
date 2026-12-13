@@ -49,3 +49,4 @@ const char *posture_name(posture_t p);
 /* Implemented in animations.c / gait.c */
 bool anim_run(cmd_t cmd);
 bool gait_run(cmd_t cmd);
+bool gait_run_n(cmd_t cmd, int cycles); // same, with an explicit number of cycles

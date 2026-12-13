@@ -72,6 +72,11 @@ static pose_t gait_pose(const gait_def_t *g, const float dir[LEG_COUNT], float c
 
 bool gait_run(cmd_t cmd)
 {
+    return gait_run_n(cmd, 0);
+}
+
+bool gait_run_n(cmd_t cmd, int cycles_override)
+{
     const gait_def_t *g = &GAITS[g_cfg.gait_type <= GAIT_TROT ? g_cfg.gait_type : GAIT_CRAWL];
     const float d = (float)g_cfg.gait_dir;
     float dir[LEG_COUNT] = {d, d, d, d};
@@ -92,6 +97,9 @@ bool gait_run(cmd_t cmd)
         break;
     default:
         break;
+    }
+    if (cycles_override > 0) {
+        cycles = cycles_override;
     }
 
     const float freq = g_cfg.gait_freq_hz;

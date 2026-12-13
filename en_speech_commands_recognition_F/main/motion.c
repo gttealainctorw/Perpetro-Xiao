@@ -164,6 +164,28 @@ bool mv_careful(pose_t target)
         // Small correction: all legs together is stable enough
         return mv_to(target, careful_ms(d_max), EASE_MINJERK) && mv_hold(100);
     }
+    // Rear legs swinging back raise the hips. If the weight is still over the rear feet the
+    // robot tips backwards (seen on the real robot), so first shift the weight forward by
+    // moving the front feet back a little, then straighten the rear legs.
+    const float rear_back = fmaxf(s_cur.a[LEG_BL] - target.a[LEG_BL], s_cur.a[LEG_BR] - target.a[LEG_BR]);
+    if (rear_back > 15.0f) {
+        pose_t lean = s_cur;
+        lean.a[LEG_FL] = fminf(s_cur.a[LEG_FL], target.a[LEG_FL]) - 12.0f;
+        lean.a[LEG_FR] = fminf(s_cur.a[LEG_FR], target.a[LEG_FR]) - 12.0f;
+        const float d_lean = pair_delta(&s_cur, &lean, LEG_FL, LEG_FR);
+        if (!mv_to(lean, careful_ms(d_lean) + 150, EASE_MINJERK) || !mv_hold(200)) {
+            return false;
+        }
+        pose_t rear_done = lean;
+        rear_done.a[LEG_BL] = target.a[LEG_BL];
+        rear_done.a[LEG_BR] = target.a[LEG_BR];
+        if (!mv_to(rear_done, careful_ms(rear_back) * 3 / 2, EASE_MINJERK) || !mv_hold(200)) {
+            return false;
+        }
+        const float d_front_end = pair_delta(&s_cur, &target, LEG_FL, LEG_FR);
+        return mv_to(target, careful_ms(d_front_end), EASE_MINJERK) && mv_hold(150);
+    }
+
     // Move one pair at a time: the other pair stays planted and keeps the body stable.
     // The pair that has further to go moves first.
     const bool front_first = d_front >= d_rear;
@@ -217,6 +239,18 @@ const char *posture_name(posture_t p)
 
 bool mv_stand_safely(void)
 {
+    if (mv_posture() == POSTURE_SIT) {
+        // Getting up from sitting = the sit sequence in reverse: lean forward first so the
+        // weight is over the front legs, then straighten the rear legs slowly.
+        pose_t c = mv_pose();
+        const keyframe_t from_sit[] = {
+            {POSE(75, 75, c.a[LEG_BL], c.a[LEG_BR]), 700, 300}, // weight onto the front legs
+            {POSE(75, 75, 115, 115), 900, 250},                  // hips start to rise
+            {POSE(80, 80, 95, 95), 900, 250},
+            {POSE_STAND, 700, 200},
+        };
+        return mv_keyframes(from_sit, sizeof(from_sit) / sizeof(from_sit[0]));
+    }
     if (mv_posture() == POSTURE_LIE) {
         // Getting up from flat: rear legs push first, then the front legs come under the body
         static const keyframe_t get_up[] = {
@@ -269,9 +303,9 @@ static void motion_task(void *arg)
             continue;
         }
 
-        const bool is_nod = !req.has_pose && req.cmd == CMD_NOD;
-        if (is_nod && (!servo_hal_attached() || mv_posture() != POSTURE_STAND)) {
-            continue; // the nod is only a "I heard you" cue: never wake released or sitting legs for it
+        const bool is_nod = !req.has_pose && req.cmd == CMD_ACK;
+        if (is_nod && mv_posture() != POSTURE_STAND && mv_posture() != POSTURE_SIT) {
+            continue; // "I heard you" cue only when standing or sitting (never wakes a sleeping robot)
         }
         s_running = req.cmd;
         s_last_wake = xTaskGetTickCount();
@@ -284,6 +318,9 @@ static void motion_task(void *arg)
         const int64_t t0 = esp_timer_get_time();
         if (!is_nod) {
             ESP_LOGI(TAG, ">> %s (from %s)", req.has_pose ? "pose" : cmd_name(req.cmd), posture_name(mv_posture()));
+        } else {
+            ESP_LOGI(TAG, "wake word heard -> %s (from %s)", g_cfg.wake_ack == 2 ? "nod" : "left paw up",
+                     posture_name(mv_posture()));
         }
         run_request(&req);
 
@@ -338,7 +375,7 @@ static motion_result_t submit(const motion_req_t *req, bool is_nod)
         return MOTION_BUSY;
     }
     if (is_nod && s_running != CMD_NONE) {
-        return MOTION_BUSY; // already moving: no nod
+        return MOTION_BUSY; // already moving: no acknowledgement gesture
     }
     xQueueOverwrite(s_queue, req);
     return MOTION_OK;
@@ -350,11 +387,11 @@ motion_result_t motion_request(cmd_t cmd)
         motion_stop();
         return MOTION_OK;
     }
-    if (cmd == CMD_NONE || (cmd >= CMD_COUNT && cmd != CMD_NOD)) {
+    if (cmd == CMD_NONE || (cmd >= CMD_COUNT && cmd != CMD_ACK)) {
         return MOTION_INVALID;
     }
     motion_req_t req = {.cmd = cmd, .has_pose = false};
-    return submit(&req, cmd == CMD_NOD);
+    return submit(&req, cmd == CMD_ACK);
 }
 
 motion_result_t motion_request_pose(pose_t pose)

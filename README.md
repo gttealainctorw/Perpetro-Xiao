@@ -35,7 +35,7 @@ The robot activates with the wake word:
 JARVIS
 ```
 
-When it hears it, the robot gives a **small nod** and the XIAO user LED turns on: that is the moment to say a command.
+When it hears it, the robot **raises its left front paw** and the XIAO user LED turns on: that is the moment to say a command.
 The robot then **keeps listening** while it moves and for 8 s after each movement, so you can chain commands without repeating "Jarvis".
 When the LED turns off, say "Jarvis" again.
 
@@ -45,7 +45,7 @@ While a movement is running, **only "stop" is accepted**: any other command is i
 
 # Voice Recognition Recommendations
 
-* Wait for the nod / LED after "Jarvis", then speak at a normal pace
+* Wait for the raised paw / LED after "Jarvis", then speak at a normal pace
 * Keep the robot within ~1 m and the microphone facing you
 * Avoid loud environments
 * If a phrase is not recognised, try one of its alternatives below
@@ -74,6 +74,14 @@ Recognition uses **MultiNet7** (English, plain-text commands). Several phrases m
 | Bow | "bow", "take a bow" | Play bow with a little wag |
 | Wiggle | "wiggle", "do a wiggle" | Body twist |
 | Sleep | "go to sleep", "good night" | Lies down and releases the servos |
+| Party | "party time", "lets party" | Second dance: bounce, twist, waves with both paws, head-bang, tail wag, ta-da |
+| Push-ups | "push ups", "do push ups", "work out" | Five push-ups with the front legs |
+| Happy | "be happy", "are you happy" | Quick happy bounce with tail wag |
+| Play dead | "play dead", "bang bang" | Drops flat and twitches a leg (stays down) |
+| Scratch | "scratch your ear", "are you itchy" | Scratches with the back-right leg |
+| March | "march", "march in place" | Marches in place |
+| Rock | "rock and roll", "head bang" | Head-bang, rear-bang, see-saw, ta-da |
+| Spin | "spin around", "turn around" | Turns around in place, then wags |
 
 Phrases live in [`main/commands.c`](en_speech_commands_recognition_F/main/commands.c).
 
@@ -256,7 +264,7 @@ The project uses:
 
 ## Safe transitions between commands
 
-Before every movement the robot looks at its current posture (standing, sitting, lying, other) and returns to a stand **slowly and one leg pair at a time** (speed limited by `careful_dps`, 90 deg/s by default), so it no longer jumps or tips backwards when it goes from one command to another. From lying flat it uses a dedicated get-up sequence. After each movement it pauses (`settle_ms`) before accepting a new command.
+Before every movement the robot looks at its current posture (standing, sitting, lying, other) and returns to a stand **slowly and one leg pair at a time** (speed limited by `careful_dps`, 90 deg/s by default), so it no longer jumps or tips backwards when it goes from one command to another. From sitting it first leans forward (weight over the front legs) and then straightens the rear legs; from lying flat it uses a dedicated get-up sequence. Whenever the rear legs must swing back a lot, the weight is shifted forward first. After each movement it pauses (`settle_ms`) before accepting a new command.
 
 ## Serial console (tests & calibration)
 
@@ -269,7 +277,7 @@ python tools/perpetro_cli.py COM9          # interactive
 
 | Command | What it does |
 | ------- | ------------ |
-| `play <name>` | Run a movement: `goodboy sit lie stretch walk dance stand back left right hello shake bow wiggle sleep nod` |
+| `play <name>` | Run a movement: `goodboy sit lie stretch walk dance stand back left right hello shake bow wiggle sleep party pushups happy playdead scratch march rock spin ack` |
 | `stop` | Abort and stand up carefully |
 | `pose <fl> <fr> <bl> <br>` | Move carefully to a pose (degrees, 90 = straight down, >90 = foot forward) |
 | `status` | Posture, pose, pulse widths, voice state, microphone level |
@@ -282,7 +290,7 @@ python tools/perpetro_cli.py COM9          # interactive
 2. If a leg is off, adjust its centre pulse, e.g. `set center_fl 1520` then `pose 90 90 90 90` again (about 11 us per degree).
 3. `save` — calibration survives reboots.
 
-Other useful settings: `gait_dir -1` if "walk" goes backwards on your build, `gait_type 1` for a diagonal trot, `gait_freq`, `gait_amp`, `careful_dps`, `mic_gain`, `min_prob`, `listen_ms`, `wake_nod`.
+Other useful settings: `gait_dir -1` if "walk" goes backwards on your build, `gait_type 1` for a diagonal trot, `gait_freq`, `gait_amp`, `careful_dps`, `mic_gain`, `min_prob`, `listen_ms`, `wake_ack` (0 = no gesture, 1 = raise left paw, 2 = nod).
 
 ---
 

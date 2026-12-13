@@ -13,7 +13,7 @@ static const char *TAG = "settings";
 #define NVS_NS        "perpetro"
 #define NVS_KEY       "cfg"
 #define CFG_MAGIC     0x50505831u /* "PPX1" */
-#define CFG_VERSION   1
+#define CFG_VERSION   2
 
 typedef struct {
     uint32_t magic;
@@ -52,7 +52,7 @@ void settings_defaults(settings_t *s)
     s->min_prob = 0.0f;
     s->stop_min_prob = 0.0f;
     s->listen_ms = 8000;
-    s->wake_nod = 1;
+    s->wake_ack = 1;
 }
 
 /* ------------------------------------------------------------------ */
@@ -101,7 +101,7 @@ static const key_desc_t KEYS[] = {
     {"min_prob", T_F32, F(min_prob), 0, 1, "reject commands below this probability"},
     {"stop_prob", T_F32, F(stop_min_prob), 0, 1, "min probability for 'stop' while moving"},
     {"listen_ms", T_U16, F(listen_ms), 2000, 30000, "listening window after wake / action"},
-    {"wake_nod", T_U8, F(wake_nod), 0, 1, "nod when the wake word is heard"},
+    {"wake_ack", T_U8, F(wake_ack), 0, 2, "on wake word: 0 none, 1 left paw, 2 nod"},
 };
 #undef F
 #define NKEYS (sizeof(KEYS) / sizeof(KEYS[0]))

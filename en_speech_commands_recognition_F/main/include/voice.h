@@ -4,7 +4,7 @@
  *
  * Flow:
  *   waiting  : only the wake word is detected (LED off)
- *   listening: commands are recognised (LED on, small nod as "I heard you").
+ *   listening: commands are recognised (LED on, raises the left paw as "I heard you").
  *              The window stays open while the robot moves and for listen_ms after each
  *              action, so several commands can be chained without repeating "Jarvis".
  *   While the robot moves, only "stop" is accepted: other commands are ignored (not queued),

@@ -26,9 +26,17 @@ typedef enum {
     CMD_BOW,
     CMD_WIGGLE,
     CMD_SLEEP,
+    CMD_PARTY,
+    CMD_PUSHUPS,
+    CMD_HAPPY,
+    CMD_PLAY_DEAD,
+    CMD_SCRATCH,
+    CMD_MARCH,
+    CMD_ROCK,
+    CMD_SPIN,
     CMD_COUNT,
-    /* internal (not reachable by voice) */
-    CMD_NOD = 100,
+    /* internal (not reachable by voice): "I heard you" gesture after the wake word */
+    CMD_ACK = 100,
 } cmd_t;
 
 typedef struct {

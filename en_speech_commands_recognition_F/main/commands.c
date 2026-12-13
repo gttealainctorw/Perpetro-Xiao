@@ -64,6 +64,32 @@ const cmd_phrase_t g_cmd_phrases[] = {
 
     {CMD_SLEEP, "go to sleep"},
     {CMD_SLEEP, "good night"},
+
+    {CMD_PARTY, "party time"},
+    {CMD_PARTY, "lets party"},
+
+    {CMD_PUSHUPS, "push ups"},
+    {CMD_PUSHUPS, "do push ups"},
+    {CMD_PUSHUPS, "work out"},
+
+    {CMD_HAPPY, "be happy"},
+    {CMD_HAPPY, "are you happy"},
+
+    {CMD_PLAY_DEAD, "play dead"},
+    {CMD_PLAY_DEAD, "bang bang"},
+
+    // (no plain "scratch": too close to "stretch")
+    {CMD_SCRATCH, "scratch your ear"},
+    {CMD_SCRATCH, "are you itchy"},
+
+    {CMD_MARCH, "march"},
+    {CMD_MARCH, "march in place"},
+
+    {CMD_ROCK, "rock and roll"},
+    {CMD_ROCK, "head bang"},
+
+    {CMD_SPIN, "spin around"},
+    {CMD_SPIN, "turn around"},
 };
 const size_t g_cmd_phrase_count = sizeof(g_cmd_phrases) / sizeof(g_cmd_phrases[0]);
 
@@ -75,7 +101,9 @@ static const struct {
     {CMD_WALK, "walk"},        {CMD_DANCE, "dance"}, {CMD_STOP, "stop"},     {CMD_STAND, "stand"},
     {CMD_BACK, "back"},        {CMD_LEFT, "left"},   {CMD_RIGHT, "right"},   {CMD_HELLO, "hello"},
     {CMD_SHAKE, "shake"},      {CMD_BOW, "bow"},     {CMD_WIGGLE, "wiggle"}, {CMD_SLEEP, "sleep"},
-    {CMD_NOD, "nod"},
+    {CMD_PARTY, "party"},      {CMD_PUSHUPS, "pushups"}, {CMD_HAPPY, "happy"}, {CMD_PLAY_DEAD, "playdead"},
+    {CMD_SCRATCH, "scratch"},  {CMD_MARCH, "march"}, {CMD_ROCK, "rock"},     {CMD_SPIN, "spin"},
+    {CMD_ACK, "ack"},
 };
 
 const char *cmd_name(cmd_t cmd)

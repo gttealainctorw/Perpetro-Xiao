@@ -202,8 +202,8 @@ static void detect_task(void *arg)
             mn->clean(md);
             start_listening();
             listen_until = now_ms() + g_cfg.listen_ms;
-            if (g_cfg.wake_nod) {
-                motion_request(CMD_NOD);
+            if (g_cfg.wake_ack) {
+                motion_request(CMD_ACK); // raises the left paw: "I heard you"
             }
             continue;
         }

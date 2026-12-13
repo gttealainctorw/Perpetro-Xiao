@@ -27,7 +27,7 @@ void app_main(void)
     motion_init(); // legs go to a gentle stand
 
     printf("\n=== PerPetro-XIAO ===\n"
-           "Say \"Jarvis\", wait for the nod / LED, then a command.\n"
+           "Say \"Jarvis\", wait for the raised paw / LED, then a command.\n"
            "Serial console: type `help` (play <movement>, stop, status, cfg, set, save).\n\n");
 
     voice_start();

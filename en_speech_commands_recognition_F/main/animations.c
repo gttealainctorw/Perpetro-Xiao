@@ -13,6 +13,7 @@
 #include "esp_timer.h"
 #include "esp_log.h"
 #include "motion_internal.h"
+#include "settings.h"
 
 #define N(k) ((int)(sizeof(k) / sizeof((k)[0])))
 #define TWO_PI 6.28318530718f
@@ -222,20 +223,202 @@ static bool anim_sleep(void)
     return mv_keyframes(k, N(k));
 }
 
-static bool anim_nod(void)
+/* "I heard you" after "Jarvis": raise the LEFT front paw (or a small nod, see `wake_ack`) */
+static bool anim_ack(void)
 {
-    // "I heard you": tiny, quick and quiet, only from a standing pose
-    if (mv_posture() != POSTURE_STAND) {
-        return true;
+    const posture_t ps = mv_posture();
+    if (g_cfg.wake_ack == 2) {
+        if (ps != POSTURE_STAND) {
+            return true;
+        }
+        return mv_to(POSE(84, 84, 90, 90), 120, EASE_MINJERK) && mv_to(POSE_STAND, 150, EASE_MINJERK);
     }
-    return mv_to(POSE(84, 84, 90, 90), 120, EASE_MINJERK) && mv_to(POSE_STAND, 150, EASE_MINJERK);
+    if (ps == POSTURE_SIT) {
+        // Sitting: the rear carries the weight, the paw can go up directly
+        const pose_t c = mv_pose();
+        pose_t up = c;
+        up.a[LEG_FL] = 135;
+        return mv_to(up, 300, EASE_MINJERK) && mv_hold(250) && mv_to(c, 300, EASE_MINJERK);
+    }
+    // Standing: quick weight shift to the other three legs, paw up, back down
+    static const keyframe_t k[] = {
+        {POSE_PAW_READY, 350, 0},
+        {POSE(140, 84, 105, 105), 300, 250},
+        {POSE_PAW_READY, 300, 0},
+        {POSE_STAND, 350, 0},
+    };
+    return mv_keyframes(k, N(k));
+}
+
+/* ------------------------------------------------------------------ */
+/* Fun movements                                                       */
+/* ------------------------------------------------------------------ */
+
+/* Run an oscillation for `total` s: fn() builds the pose from s = envelope * sin(2 pi f t) */
+typedef void (*osc_fn_t)(float s, float env, float t, pose_t *p);
+
+static bool osc_run(float total, float freq, float ramp, osc_fn_t fn)
+{
+    const int64_t t0 = esp_timer_get_time();
+    for (;;) {
+        if (!mv_tick()) {
+            return false;
+        }
+        const float t = since(t0);
+        if (t > total) {
+            return true;
+        }
+        const float env = envelope(t, total, ramp, ramp);
+        const float s = env * sinf(TWO_PI * freq * t);
+        pose_t p;
+        fn(s, env, t, &p);
+        mv_write(&p);
+    }
+}
+
+static void f_bounce(float s, float env, float t, pose_t *p)   { *p = POSE(90 + 10 * s, 90 + 10 * s, 90 + 10 * s, 90 + 10 * s); }
+static void f_twist(float s, float env, float t, pose_t *p)    { *p = POSE(90 + 18 * s, 90 - 18 * s, 90 + 18 * s, 90 - 18 * s); }
+static void f_headbang(float s, float env, float t, pose_t *p) { *p = POSE(90 + 14 * s, 90 + 14 * s, 90, 90); }
+static void f_rearbang(float s, float env, float t, pose_t *p) { *p = POSE(90, 90, 90 + 14 * s, 90 + 14 * s); }
+static void f_seesaw(float s, float env, float t, pose_t *p)   { *p = POSE(90 + 14 * s, 90 + 14 * s, 90 - 14 * s, 90 - 14 * s); }
+static void f_tailwag(float s, float env, float t, pose_t *p)  { *p = POSE(90, 90, 90 + 15 * s, 90 - 15 * s); }
+static void f_march(float s, float env, float t, pose_t *p)    { *p = POSE(90 + 12 * s, 90 - 12 * s, 90 - 12 * s, 90 + 12 * s); }
+
+static void f_happy(float s, float env, float t, pose_t *p)
+{
+    // quick small bounce (4 Hz) + tail wag (2 Hz)
+    const float b = 6.0f * s;
+    const float w = 15.0f * env * sinf(TWO_PI * 2.0f * t);
+    *p = POSE(90 + b, 90 + b, 90 + b + w, 90 + b - w);
+}
+
+static bool paw_wave(bool left)
+{
+    const pose_t ready = left ? POSE_PAW_READY : POSE(84, 90, 105, 105);
+    pose_t up = ready, mid = ready;
+    const int leg = left ? LEG_FL : LEG_FR;
+    up.a[leg] = 150;
+    mid.a[leg] = 125;
+    if (!mv_to(ready, 450, EASE_MINJERK) || !mv_to(up, 400, EASE_MINJERK)) {
+        return false;
+    }
+    for (int i = 0; i < 2; i++) {
+        if (!mv_to(mid, 200, EASE_MINJERK) || !mv_to(up, 200, EASE_MINJERK)) {
+            return false;
+        }
+    }
+    return mv_to(ready, 350, EASE_MINJERK) && mv_to(POSE_STAND, 400, EASE_MINJERK);
+}
+
+/* Second choreography: bounce, twist, waves with both paws, head-bang, tail wag, "ta-da" */
+static bool anim_party(void)
+{
+    if (!osc_run(2.5f, 2.0f, 0.4f, f_bounce) || !osc_run(2.4f, 1.67f, 0.4f, f_twist)) {
+        return false;
+    }
+    if (!paw_wave(true) || !mv_hold(150) || !paw_wave(false) || !mv_hold(150)) {
+        return false;
+    }
+    if (!osc_run(2.0f, 3.0f, 0.3f, f_headbang) || !osc_run(1.5f, 4.0f, 0.3f, f_tailwag)) {
+        return false;
+    }
+    static const keyframe_t tada[] = {
+        {POSE(120, 120, 70, 70), 500, 900}, // "ta-da!"
+        {POSE_STAND, 700, 0},
+    };
+    return mv_keyframes(tada, N(tada));
+}
+
+static bool anim_pushups(void)
+{
+    static const keyframe_t down_up[] = {
+        {POSE(140, 140, 85, 85), 600, 150}, // chest down
+        {POSE(100, 100, 85, 85), 600, 150}, // push up
+    };
+    if (!mv_to(POSE(100, 100, 85, 85), 500, EASE_MINJERK)) {
+        return false;
+    }
+    for (int i = 0; i < 5; i++) {
+        if (!mv_keyframes(down_up, N(down_up))) {
+            return false;
+        }
+    }
+    return mv_careful(POSE_STAND);
+}
+
+static bool anim_happy(void)
+{
+    return osc_run(2.5f, 4.0f, 0.3f, f_happy) && mv_to(POSE_STAND, 250, EASE_MINJERK);
+}
+
+static bool anim_play_dead(void)
+{
+    static const keyframe_t k[] = {
+        {POSE(70, 70, 90, 90), 400, 100},
+        {POSE(80, 80, 60, 60), 450, 50},
+        {POSE(175, 175, 5, 5), 800, 900}, // "bang!"
+        {POSE(175, 175, 22, 5), 150, 150}, // twitch
+        {POSE(175, 175, 5, 5), 150, 300},
+        {POSE(175, 175, 18, 5), 150, 150},
+        {POSE(175, 175, 5, 5), 150, 1500},
+    };
+    return mv_keyframes(k, N(k)); // stays down: the next command gets up safely
+}
+
+static bool anim_scratch(void)
+{
+    // weight off the back-right leg, then a quick scratch like a dog behind its ear
+    static const keyframe_t shift[] = {
+        {POSE(84, 90, 100, 100), 500, 200},
+        {POSE(84, 90, 100, 118), 300, 0},
+    };
+    if (!mv_keyframes(shift, N(shift))) {
+        return false;
+    }
+    const int64_t t0 = esp_timer_get_time();
+    for (;;) {
+        if (!mv_tick()) {
+            return false;
+        }
+        const float t = since(t0);
+        if (t > 1.8f) {
+            break;
+        }
+        pose_t p = POSE(84, 90, 100, 118 + 12.0f * envelope(t, 1.8f, 0.3f, 0.3f) * sinf(TWO_PI * 5.0f * t));
+        mv_write(&p);
+    }
+    return mv_to(POSE(84, 90, 100, 100), 300, EASE_MINJERK) && mv_careful(POSE_STAND);
+}
+
+static bool anim_march(void)
+{
+    return osc_run(4.0f, 1.5f, 0.6f, f_march) && mv_to(POSE_STAND, 250, EASE_MINJERK);
+}
+
+static bool anim_rock(void)
+{
+    if (!osc_run(1.6f, 3.0f, 0.2f, f_headbang) || !osc_run(1.6f, 3.0f, 0.2f, f_rearbang) ||
+        !osc_run(2.4f, 1.5f, 0.4f, f_seesaw)) {
+        return false;
+    }
+    static const keyframe_t tada[] = {
+        {POSE(120, 120, 70, 70), 450, 800},
+        {POSE_STAND, 600, 0},
+    };
+    return mv_keyframes(tada, N(tada));
+}
+
+static bool anim_spin(void)
+{
+    return gait_run_n(CMD_LEFT, g_cfg.turn_cycles * 2) && osc_run(1.5f, 4.0f, 0.3f, f_tailwag) &&
+           mv_to(POSE_STAND, 250, EASE_MINJERK);
 }
 
 /* ------------------------------------------------------------------ */
 bool anim_run(cmd_t cmd)
 {
-    if (cmd == CMD_NOD) {
-        return anim_nod();
+    if (cmd == CMD_ACK) {
+        return anim_ack();
     }
     // Always start from a safe stand, whatever the previous command left us in
     if (!mv_stand_safely()) {
@@ -252,6 +435,14 @@ bool anim_run(cmd_t cmd)
     case CMD_BOW:      return anim_bow();
     case CMD_WIGGLE:   return anim_wiggle();
     case CMD_SLEEP:    return anim_sleep();
+    case CMD_PARTY:    return anim_party();
+    case CMD_PUSHUPS:  return anim_pushups();
+    case CMD_HAPPY:    return anim_happy();
+    case CMD_PLAY_DEAD:return anim_play_dead();
+    case CMD_SCRATCH:  return anim_scratch();
+    case CMD_MARCH:    return anim_march();
+    case CMD_ROCK:     return anim_rock();
+    case CMD_SPIN:     return anim_spin();
     default:
         ESP_LOGW(TAG, "no animation for command %d", cmd);
         return true;
