@@ -4,8 +4,9 @@
  *
  * Works in *logical* degrees, the same convention as the original animations:
  *   90 deg  = leg straight down
- *   > 90    = foot swung forward (toward the head), for every leg
- *   < 90    = foot swung backward
+ *   > 90    = foot swung AWAY from the body centre: front feet forward, rear feet backward
+ *   < 90    = foot tucked under the belly
+ *   (checked on video of the real robot: the paw lifts forward, the sit puts the rear feet back)
  * FR and BL servos are mounted mirrored; the per-leg direction below compensates for it.
  *
  * Output is computed in microseconds with float precision (LEDC step ~1.22 us ~ 0.1 deg),

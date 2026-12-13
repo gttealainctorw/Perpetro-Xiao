@@ -164,22 +164,24 @@ bool mv_careful(pose_t target)
         // Small correction: all legs together is stable enough
         return mv_to(target, careful_ms(d_max), EASE_MINJERK) && mv_hold(100);
     }
-    // Rear legs swinging back (towards 90) lift the hips. When sitting, the rear feet are tucked
-    // forward and the centre of mass (high, with the figure on top) is BEHIND them: lifting the
-    // hips then tips the robot over backwards (seen on the real robot). So first the front legs
-    // go down as when lying down (chest on the floor, weight forward), then rear and front
-    // legs move together, slowly, to the target.
+    // Rear legs coming back from splayed-backward (towards 90) push the hips up AND backwards.
+    // With the weight on the rear this flips the robot over backwards (seen on video). So, as
+    // when getting up from sitting: first lie flat with all four legs splayed out, then push up
+    // with all four legs together, slowly.
     const float rear_back = fmaxf(s_cur.a[LEG_BL] - target.a[LEG_BL], s_cur.a[LEG_BR] - target.a[LEG_BR]);
-    if (rear_back > 15.0f) {
-        pose_t down = s_cur;
-        down.a[LEG_FL] = fmaxf(s_cur.a[LEG_FL], 170.0f);
-        down.a[LEG_FR] = fmaxf(s_cur.a[LEG_FR], 170.0f);
-        const float d_down = pair_delta(&s_cur, &down, LEG_FL, LEG_FR);
-        if (d_down >= 0.5f && (!mv_to(down, careful_ms(d_down) + 300, EASE_MINJERK) || !mv_hold(400))) {
+    if (rear_back > 15.0f && fmaxf(s_cur.a[LEG_BL], s_cur.a[LEG_BR]) > 105.0f) {
+        const pose_t flat = POSE(160, 160, 160, 160);
+        float d_flat = 0;
+        for (int i = 0; i < LEG_COUNT; i++) {
+            d_flat = fmaxf(d_flat, fabsf(flat.a[i] - s_cur.a[i]));
+        }
+        if (!mv_to(flat, careful_ms(d_flat) + 300, EASE_MINJERK) || !mv_hold(400)) {
             return false;
         }
-        // then rear and front legs together, slowly
-        const float d_all = fmaxf(rear_back, pair_delta(&s_cur, &target, LEG_FL, LEG_FR));
+        float d_all = 0;
+        for (int i = 0; i < LEG_COUNT; i++) {
+            d_all = fmaxf(d_all, fabsf(target.a[i] - s_cur.a[i]));
+        }
         return mv_to(target, careful_ms(d_all) * 3 / 2, EASE_MINJERK) && mv_hold(250);
     }
 
@@ -237,13 +239,14 @@ const char *posture_name(posture_t p)
 bool mv_stand_safely(void)
 {
     if (mv_posture() == POSTURE_SIT) {
-        // Getting up from sitting (sequence proposed by the owner after testing on the robot):
-        // 1) front legs go down as when lying down (chest on the floor, weight forward),
-        // 2) then rear and front legs together, slowly, up to the stand.
-        const pose_t c = mv_pose();
+        // Getting up from sitting (owner's idea, refined with a video of the real robot).
+        // Sitting, the rear feet are splayed BACKWARD and the weight sits on the rear: stretching
+        // only the front legs leaves the front in the air, and lifting the rear then flips the
+        // robot over backwards. So: 1) lie down flat, all four legs splayed out (belly on the
+        // floor), 2) push up with all four legs together, slowly: front and rear pushes cancel.
         const keyframe_t from_sit[] = {
-            {POSE(170, 170, c.a[LEG_BL], c.a[LEG_BR]), 1200, 400}, // front down like lying down
-            {POSE_STAND, 2600, 250},                               // both pairs together, slowly
+            {POSE(160, 160, 160, 160), 1400, 400}, // lie flat, belly on the floor
+            {POSE_STAND, 2800, 250},                // all four together, slowly
         };
         return mv_keyframes(from_sit, sizeof(from_sit) / sizeof(from_sit[0]));
     }
