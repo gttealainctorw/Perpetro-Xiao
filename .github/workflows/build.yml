@@ -1,0 +1,28 @@
+name: Build firmware
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build with ESP-IDF v5.3.1 (esp32s3)
+        uses: espressif/esp-idf-ci-action@v1
+        with:
+          esp_idf_version: v5.3.1
+          target: esp32s3
+          path: en_speech_commands_recognition_F
+      - name: Upload binaries
+        uses: actions/upload-artifact@v4
+        with:
+          name: perpetro-xiao-firmware
+          path: |
+            en_speech_commands_recognition_F/build/*.bin
+            en_speech_commands_recognition_F/build/bootloader/bootloader.bin
+            en_speech_commands_recognition_F/build/partition_table/partition-table.bin
+            en_speech_commands_recognition_F/build/srmodels/srmodels.bin
+            en_speech_commands_recognition_F/build/flasher_args.json

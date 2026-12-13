@@ -31,45 +31,51 @@ The robot responds to voice commands and performs multiple animated movements in
 
 The robot activates with the wake word:
 
-```text id="h3njlwm"
+```text
 JARVIS
 ```
 
-After activation, say one of the supported commands clearly.
+When it hears it, the robot gives a **small nod** and the XIAO user LED turns on: that is the moment to say a command.
+The robot then **keeps listening** while it moves and for 8 s after each movement, so you can chain commands without repeating "Jarvis".
+When the LED turns off, say "Jarvis" again.
+
+While a movement is running, **only "stop" is accepted**: any other command is ignored (never queued and executed late).
 
 ---
 
 # Voice Recognition Recommendations
 
-For the best recognition performance:
-
-* Speak clearly and naturally
+* Wait for the nod / LED after "Jarvis", then speak at a normal pace
+* Keep the robot within ~1 m and the microphone facing you
 * Avoid loud environments
-* Keep the microphone facing the speaker
-* Pause briefly after saying the wake word
-* Use simple English pronunciation
-* Avoid speaking too fast
+* If a phrase is not recognised, try one of its alternatives below
 
-ESP-Skainet performs better with:
-
-* strong consonants
-* clearly separated syllables
-* medium speaking speed
-
-Commands with highly distinguishable phonetics are recognized more reliably.
+Recognition uses **MultiNet7** (English, plain-text commands). Several phrases map to the same action, which makes recognition much more reliable than a single fixed phrase.
 
 ---
 
 # Supported Commands
 
-| Command  | Phonetic (Skainet) | Action                     |
-| -------- | ------------------ | -------------------------- |
-| Good boy | GwD Bu             | Rear leg wag               |
-| Sit down | SgT DtN            | Sit with weight shift      |
-| Lie down | Li DtN             | Slow lie flat              |
-| Stretch  | STRfp              | Front then rear stretch    |
-| Walk     | WeK                | Forward movement           |
-| Dance    | DaNS               | Full choreographed routine |
+| Action | Say any of | Movement |
+| ------ | ---------- | -------- |
+| Good boy | "good boy", "good dog", "good job" | Rear-leg wag |
+| Sit | "sit down", "sit", "take a seat" | Sit with weight shift |
+| Lie down | "lie down", "lay down" | Slow lie flat |
+| Stretch | "stretch", "stretch out" | Front then rear stretch |
+| Walk | "walk", "walk forward", "go forward", "come here" | Walk forward (continuous gait) |
+| Dance | "dance", "lets dance", "dance for me" | Full choreographed routine |
+| **Stop** | "stop", "stop it", "freeze" | Abort and stand up carefully |
+| Stand | "stand up", "get up" | Return to standing |
+| Walk back | "go back", "back up", "move back" | Walk backwards |
+| Turn left | "turn left", "go left" | Turn in place to the left |
+| Turn right | "turn right", "go right" | Turn in place to the right |
+| Hello | "say hello", "hello", "say hi" | Waves the front-left paw |
+| Paw | "shake hands", "give me your paw", "give me five" | Offers the front-left paw |
+| Bow | "bow", "take a bow" | Play bow with a little wag |
+| Wiggle | "wiggle", "do a wiggle" | Body twist |
+| Sleep | "go to sleep", "good night" | Lies down and releases the servos |
+
+Phrases live in [`main/commands.c`](en_speech_commands_recognition_F/main/commands.c).
 
 ---
 
@@ -159,7 +165,7 @@ The lower screw of the charging module does not necessarily require a nut.
 
 Additional technical information can be found inside:
 
-```text id="fjlwm2"
+```text
 DOCUMENTATION/
 ```
 
@@ -232,18 +238,53 @@ Careful cable management and stable power connections greatly improve the robot�
 The project uses:
 
 * ESP-IDF v5.3.1
-* ESP-Skainet
-* ESP32-S3 speech recognition models
+* ESP-SR 2.4 (WakeNet9 "Jarvis" + MultiNet7 English)
+* A 50 Hz motion engine with minimum-jerk interpolation
 
-Voice commands can be modified through:
+## How the firmware is organised
 
-```bash id="fjlwm3"
-idf.py menuconfig
+| File | Role |
+| ---- | ---- |
+| `main/motion.c` | Motion task with an exact 20 ms period (one servo frame), posture-aware safe transitions, stop |
+| `main/animations.c` | Keyframe animations (sit, lie, stretch, dance, hello, bow, ...) |
+| `main/gait.c` | Continuous gaits (central pattern generator): walk, back, turn left/right |
+| `main/servo_hal.c` | LEDC output in microseconds (0.1 deg resolution), per-leg calibration and soft limits |
+| `main/voice.c` | Microphone -> AFE -> wake word -> MultiNet7, LED, listening window |
+| `main/commands.c` | Command list and voice phrases |
+| `main/settings.c` | Calibration and tuning stored in flash (NVS) |
+| `main/console_cmds.c` | Serial console for tests and calibration |
+
+## Safe transitions between commands
+
+Before every movement the robot looks at its current posture (standing, sitting, lying, other) and returns to a stand **slowly and one leg pair at a time** (speed limited by `careful_dps`, 90 deg/s by default), so it no longer jumps or tips backwards when it goes from one command to another. From lying flat it uses a dedicated get-up sequence. After each movement it pauses (`settle_ms`) before accepting a new command.
+
+## Serial console (tests & calibration)
+
+Open the XIAO USB port with any serial terminal (`idf.py monitor`, PuTTY...) or the helper script:
+
+```powershell
+python tools/perpetro_cli.py COM9 "play sit" -w 6
+python tools/perpetro_cli.py COM9          # interactive
 ```
 
+| Command | What it does |
+| ------- | ------------ |
+| `play <name>` | Run a movement: `goodboy sit lie stretch walk dance stand back left right hello shake bow wiggle sleep nod` |
+| `stop` | Abort and stand up carefully |
+| `pose <fl> <fr> <bl> <br>` | Move carefully to a pose (degrees, 90 = straight down, >90 = foot forward) |
+| `status` | Posture, pose, pulse widths, voice state, microphone level |
+| `mic [s]` | Microphone level every second |
+| `cfg` / `set <key> <value>` / `save` / `defaults` | Show / change / store settings |
+
+### Calibrating the legs
+
+1. `pose 90 90 90 90` — every leg should point straight down.
+2. If a leg is off, adjust its centre pulse, e.g. `set center_fl 1520` then `pose 90 90 90 90` again (about 11 us per degree).
+3. `save` — calibration survives reboots.
+
+Other useful settings: `gait_dir -1` if "walk" goes backwards on your build, `gait_type 1` for a diagonal trot, `gait_freq`, `gait_amp`, `careful_dps`, `mic_gain`, `min_prob`, `listen_ms`, `wake_nod`.
+
 ---
-
-
 
 # XIAO ESP32S3 Speech Commands Firmware Guide
 
@@ -373,14 +414,13 @@ idf.py monitor
 Expected output:
 
 ```text
-TOP 1, command_id:
+----- ready: say "Jarvis", then a command -----
+>>> WAKE WORD (volume ...) - listening
+  TOP 1: id=1 (sit) prob=...
+I (...) motion: >> sit (from stand)
 ```
 
-or:
-
-```text
-servo_Task received command:
-```
+Type `help` in the monitor to use the serial console.
 
 ---
 
@@ -412,42 +452,14 @@ This:
 
 # Changing Speech Commands
 
-Run:
-
-```powershell
-idf.py menuconfig
-```
-
-Navigate to:
-
-```text
-ESP Speech Recognition
-```
-
-Then:
-
-```text
-Speech Commands
-```
-
-or:
-
-```text
-Multinet
-```
-
-Then edit:
-
-```text
-Add English speech commands
-```
-
-After saving:
+Edit the phrase table in `main/commands.c` (lower-case English, several phrases per action are allowed), then:
 
 ```powershell
 idf.py build
 idf.py flash
 ```
+
+At boot the serial log lists the active phrases; any phrase the model cannot use is reported as `phrase rejected by the model`.
 
 ---
 
