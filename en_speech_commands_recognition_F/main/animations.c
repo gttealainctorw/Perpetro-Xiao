@@ -43,8 +43,14 @@ static float envelope(float t, float total, float in, float out)
 /* ------------------------------------------------------------------ */
 static bool anim_good_boy(void)
 {
-    // Tail-wag with the rear legs in counter-phase: amplitude builds up then fades out
-    const float total = 1.8f, freq = 3.5f, amp = 18.0f;
+    // Tail-wag with the rear legs in counter-phase: amplitude builds up then fades out.
+    // The robot is heavy at the back: a rear foot swinging forward of vertical can tip it over
+    // backwards, so the wag is centred with the rear feet slightly back (wider stance) and
+    // stays small: each rear foot moves between 89 and 111, i.e. never forward of vertical.
+    const float total = 1.8f, freq = 3.0f, amp = 11.0f;
+    if (!mv_to(POSE(95, 95, 100, 100), 350, EASE_MINJERK)) {
+        return false;
+    }
     const int64_t t0 = esp_timer_get_time();
     for (;;) {
         if (!mv_tick()) {
@@ -55,10 +61,10 @@ static bool anim_good_boy(void)
             break;
         }
         float s = amp * envelope(t, total, 0.3f, 0.7f) * sinf(TWO_PI * freq * t);
-        pose_t p = POSE(90, 90, 90 + s, 90 - s);
+        pose_t p = POSE(95, 95, 100 + s, 100 - s);
         mv_write(&p);
     }
-    return mv_to(POSE_STAND, 250, EASE_MINJERK);
+    return mv_to(POSE_STAND, 350, EASE_MINJERK);
 }
 
 static bool anim_sit(void)

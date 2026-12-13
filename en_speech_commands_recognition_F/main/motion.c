@@ -241,17 +241,18 @@ const char *posture_name(posture_t p)
 bool mv_stand_safely(void)
 {
     if (mv_posture() == POSTURE_SIT) {
-        // Getting up from sitting without ever lifting the nose first (it flipped over backwards
-        // on the real robot every time the front rose before or together with the rear):
-        // 1) chest down: front legs stretched forward, 2) lift ONLY the rear, slowly (the body
-        // tilts nose-down, the opposite of flipping backwards), 3) then lift the front, slowly.
+        // Getting up from sitting kept flipping the robot over backwards on the real robot, so (as
+        // the owner proposed) it first lies down completely, in the same pose as the "lie"
+        // command, and then gets up exactly as it does after "lie".
         const pose_t c = mv_pose();
-        const keyframe_t from_sit[] = {
-            {POSE(165, 165, c.a[LEG_BL], c.a[LEG_BR]), 1000, 400}, // chest down
-            {POSE(165, 165, 90, 90), 2200, 500},                   // rear up only: nose-down
-            {POSE_STAND, 2200, 250},                               // front up last
+        const keyframe_t to_lie[] = {
+            {POSE(175, 175, c.a[LEG_BL], c.a[LEG_BR]), 1000, 300}, // chest down
+            {POSE(175, 175, 5, 5), 2000, 400},                     // lie down completely
         };
-        return mv_keyframes(from_sit, sizeof(from_sit) / sizeof(from_sit[0]));
+        if (!mv_keyframes(to_lie, sizeof(to_lie) / sizeof(to_lie[0]))) {
+            return false;
+        }
+        // now posture is LIE: fall through to the get-up-from-lying sequence
     }
     if (mv_posture() == POSTURE_LIE) {
         // Getting up from flat: rear legs push first, then the front legs come under the body
