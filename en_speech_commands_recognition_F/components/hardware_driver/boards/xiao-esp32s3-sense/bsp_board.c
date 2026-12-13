@@ -77,7 +77,6 @@ esp_err_t bsp_board_init(uint32_t sample_rate, int channel_format, int bits_per_
     i2s_chan_config_t chan_cfg = I2S_CHANNEL_DEFAULT_CONFIG(I2S_NUM_AUTO, I2S_ROLE_MASTER);
     ESP_ERROR_CHECK(i2s_new_channel(&chan_cfg, NULL, &rx_handle));
 
-    esp_err_t ret_val = ESP_OK;
     i2s_pdm_rx_config_t pdm_rx_cfg = {
         .clk_cfg = I2S_PDM_RX_CLK_DEFAULT_CONFIG(sample_rate),
         /* The default mono slot is the left slot (whose 'select pin' of the PDM microphone is pulled down) */
