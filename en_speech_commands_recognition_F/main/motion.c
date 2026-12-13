@@ -164,27 +164,27 @@ bool mv_careful(pose_t target)
         // Small correction: all legs together is stable enough
         return mv_to(target, careful_ms(d_max), EASE_MINJERK) && mv_hold(100);
     }
-    // Rear legs coming back from splayed-backward (towards 90) lift the rear. If the front rises
-    // before or together with the rear, the nose goes up and the robot (heavy at the back) flips
-    // over backwards (seen on the real robot). So: chest down first, then the rear alone, slowly
-    // (nose-down), then the front.
+    // Rear legs coming back from splayed-backward (towards 90) lift the rear. The front feet
+    // must stay planted under the chest while that happens (front legs stretched forward leave
+    // the robot hanging on its heavy rear and it rotates nose-up, seen on video). So: front feet
+    // a little back under the chest, rear up slowly, then the front to its target.
     const float rear_back = fmaxf(s_cur.a[LEG_BL] - target.a[LEG_BL], s_cur.a[LEG_BR] - target.a[LEG_BR]);
     if (rear_back > 15.0f && fmaxf(s_cur.a[LEG_BL], s_cur.a[LEG_BR]) > 105.0f) {
-        pose_t down = s_cur;
-        down.a[LEG_FL] = fmaxf(s_cur.a[LEG_FL], 165.0f);
-        down.a[LEG_FR] = fmaxf(s_cur.a[LEG_FR], 165.0f);
-        const float d_down = pair_delta(&s_cur, &down, LEG_FL, LEG_FR);
-        if (d_down >= 0.5f && (!mv_to(down, careful_ms(d_down) + 300, EASE_MINJERK) || !mv_hold(400))) {
+        pose_t lean = s_cur;
+        lean.a[LEG_FL] = fminf(s_cur.a[LEG_FL], 80.0f);
+        lean.a[LEG_FR] = fminf(s_cur.a[LEG_FR], 80.0f);
+        const float d_lean = pair_delta(&s_cur, &lean, LEG_FL, LEG_FR);
+        if (d_lean >= 0.5f && (!mv_to(lean, careful_ms(d_lean) + 300, EASE_MINJERK) || !mv_hold(300))) {
             return false;
         }
         pose_t rear_up = s_cur;
         rear_up.a[LEG_BL] = target.a[LEG_BL];
         rear_up.a[LEG_BR] = target.a[LEG_BR];
-        if (!mv_to(rear_up, careful_ms(rear_back) * 2, EASE_MINJERK) || !mv_hold(500)) {
+        if (!mv_to(rear_up, careful_ms(rear_back) * 2, EASE_MINJERK) || !mv_hold(300)) {
             return false;
         }
         const float d_front = pair_delta(&s_cur, &target, LEG_FL, LEG_FR);
-        return mv_to(target, careful_ms(d_front) * 3 / 2, EASE_MINJERK) && mv_hold(250);
+        return mv_to(target, careful_ms(d_front) * 3 / 2, EASE_MINJERK) && mv_hold(200);
     }
 
     // Move one pair at a time: the other pair stays planted and keeps the body stable.
@@ -242,18 +242,27 @@ bool mv_stand_safely(void)
 {
     const posture_t ps = mv_posture();
     const pose_t c = mv_pose();
-    if (ps == POSTURE_SIT || (ps == POSTURE_LIE && c.a[LEG_BL] > 90.0f)) {
-        // The robot is heavy at the back and (checked on video) the rear feet point BACKWARD when
-        // sitting or lying (rear angle > 90). It flipped over backwards whenever the nose rose
-        // before the rear, or a rear foot went forward of vertical. Getting up therefore:
-        //   1) chest down (front feet forward)     2) lift ONLY the rear, feet still a bit back
-        //   3) lift the front -> wide stance       4) small final step to the stand
-        // The rear feet never go forward of vertical and the nose never rises first.
+    // Seen on video of the real robot (heavy at the back): with the front legs stretched forward
+    // the front end does NOT come down, the robot stays sitting on its rear with the front legs in
+    // the air, and lifting the rear then rotates it nose-up onto its back end. The front feet must
+    // stay planted UNDER the chest. So getting up is the sit-down sequence in reverse (the sit
+    // itself never tips it over): front feet a little back under the chest, then the rear rises
+    // slowly in two steps, nose slightly down, and only then the final stand.
+    if (ps == POSTURE_SIT) {
         const keyframe_t up[] = {
-            {POSE(165, 165, c.a[LEG_BL], c.a[LEG_BR]), 1000, 400},
-            {POSE(165, 165, 100, 100), 2400, 500},
-            {POSE(100, 100, 100, 100), 2000, 300},
-            {POSE_STAND, 600, 200},
+            {POSE(80, 80, c.a[LEG_BL], c.a[LEG_BR]), 700, 300}, // front feet under the chest
+            {POSE(78, 78, 115, 115), 1500, 300},                // rear up halfway
+            {POSE(75, 75, 95, 95), 1500, 300},                  // rear nearly straight, nose a bit down
+            {POSE_STAND, 900, 200},
+        };
+        return mv_keyframes(up, sizeof(up) / sizeof(up[0]));
+    }
+    if (ps == POSTURE_LIE && c.a[LEG_BL] > 90.0f) {
+        const keyframe_t up[] = {
+            {POSE(175, 175, 110, 110), 1200, 300}, // rear up part way, chest still on the floor
+            {POSE(75, 75, 110, 110), 1800, 300},   // front feet come under the chest: body up
+            {POSE(75, 75, 95, 95), 900, 250},
+            {POSE_STAND, 900, 200},
         };
         return mv_keyframes(up, sizeof(up) / sizeof(up[0]));
     }
