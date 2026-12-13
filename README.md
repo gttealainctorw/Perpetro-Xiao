@@ -402,7 +402,8 @@ The centre of mass is too far back — see [Balance](#balance-mount-the-battery-
 ## Documentation
 
 - [`docs/TECHNICAL_ANALYSIS.md`](docs/TECHNICAL_ANALYSIS.md) — audit of the original firmware, the rework, hardware test findings and open issues
-- [`DOCUMENTATION/TechnicalReportPerPetroXIAO.pdf`](DOCUMENTATION/TechnicalReportPerPetroXIAO.pdf) — original technical report (design, electronics, assembly)
+- [`DOCUMENTATION/TechnicalReportPerPetroXIAO_EN.pdf`](DOCUMENTATION/TechnicalReportPerPetroXIAO_EN.pdf) — technical report in English, updated for firmware v2.0 (design, electronics, firmware, energy, validation)
+- [`DOCUMENTATION/TechnicalReportPerPetroXIAO.pdf`](DOCUMENTATION/TechnicalReportPerPetroXIAO.pdf) — original technical report in Spanish (firmware v1.0)
 - [`DOCUMENTATION/Requirements_List_Perpetro.xlsx`](DOCUMENTATION/Requirements_List_Perpetro.xlsx) ([PDF](DOCUMENTATION/Requirements_List_Perpetro.xlsx.pdf)) — component list
 - [`3D/`](3D) — STL files for printing
 
