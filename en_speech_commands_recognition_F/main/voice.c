@@ -33,7 +33,8 @@ static esp_afe_sr_data_t *s_afe_data;
 static srmodel_list_t *s_models;
 
 static volatile bool s_listening;
-static volatile float s_rms_dbfs = -120.0f, s_peak_dbfs = -120.0f;
+static volatile float s_rms_dbfs = -120.0f, s_peak_dbfs = -120.0f; // after DC removal
+static volatile float s_dc_dbfs = -120.0f;                          // DC offset of the raw mic
 static volatile float s_afe_volume_db;
 static char s_last_text[64] = "-";
 static volatile float s_last_prob;
@@ -54,7 +55,12 @@ static void feed_task(void *arg)
     int16_t *buf = malloc(bytes);
     configASSERT(buf);
 
-    double acc = 0.0;
+    // DC blocker: the XIAO PDM microphone output carries a constant offset (about -28 dBFS),
+    // which wastes headroom and biases the AFE. One-pole high-pass, ~12 Hz at 16 kHz.
+    const float R = 0.995f;
+    float x_prev = 0.0f, y_prev = 0.0f;
+
+    double acc = 0.0, dc_acc = 0.0;
     int32_t peak = 0;
     uint32_t n = 0;
     int64_t t_report = now_ms();
@@ -65,18 +71,32 @@ static void feed_task(void *arg)
             continue;
         }
         for (int i = 0; i < chunk * nch; i++) {
-            int32_t s = buf[i];
-            acc += (double)s * s;
-            if (abs(s) > peak) {
-                peak = abs(s);
+            const float x = buf[i];
+            float y = x - x_prev + R * y_prev;
+            x_prev = x;
+            y_prev = y;
+            if (y > 32767.0f) {
+                y = 32767.0f;
+            } else if (y < -32768.0f) {
+                y = -32768.0f;
+            }
+            const int32_t v = (int32_t)y;
+            buf[i] = (int16_t)v;
+            dc_acc += x;
+            acc += (double)v * v;
+            if (abs(v) > peak) {
+                peak = abs(v);
             }
         }
         n += chunk * nch;
         if (now_ms() - t_report >= 1000) {
             double rms = sqrt(acc / (n ? n : 1));
+            double dc = fabs(dc_acc / (n ? n : 1));
             s_rms_dbfs = 20.0f * log10f((float)(rms + 1e-3) / 32768.0f);
             s_peak_dbfs = 20.0f * log10f((float)(peak + 1) / 32768.0f);
+            s_dc_dbfs = 20.0f * log10f((float)(dc + 1e-3) / 32768.0f);
             acc = 0;
+            dc_acc = 0;
             peak = 0;
             n = 0;
             t_report = now_ms();
@@ -245,14 +265,15 @@ void voice_print_status(void)
     printf("voice: %s | wakes=%d commands=%d ignored=%d | last=\"%s\" prob=%.3f\n",
            s_listening ? "LISTENING" : "waiting for Jarvis", s_wake_count, s_cmd_count, s_ignored_count,
            s_last_text, s_last_prob);
-    printf("mic: rms=%.1f dBFS peak=%.1f dBFS (raw) | afe volume=%.1f dB | gain=%.2f\n", s_rms_dbfs, s_peak_dbfs,
-           s_afe_volume_db, g_cfg.mic_gain);
+    printf("mic: rms=%.1f dBFS peak=%.1f dBFS (DC removed, offset was %.1f dBFS) | afe volume=%.1f dB | gain=%.2f\n",
+           s_rms_dbfs, s_peak_dbfs, s_dc_dbfs, s_afe_volume_db, g_cfg.mic_gain);
 }
 
 void voice_print_levels(int seconds)
 {
     for (int i = 0; i < seconds; i++) {
         vTaskDelay(pdMS_TO_TICKS(1000));
-        printf("mic rms=%6.1f dBFS  peak=%6.1f dBFS  afe=%5.1f dB\n", s_rms_dbfs, s_peak_dbfs, s_afe_volume_db);
+        printf("mic rms=%6.1f dBFS  peak=%6.1f dBFS  dc=%6.1f dBFS  afe=%5.1f dB\n", s_rms_dbfs, s_peak_dbfs,
+               s_dc_dbfs, s_afe_volume_db);
     }
 }
