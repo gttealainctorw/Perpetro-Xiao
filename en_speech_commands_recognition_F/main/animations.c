@@ -79,8 +79,8 @@ static bool anim_sit(void)
 
 static const keyframe_t k_lie[] = {
     {POSE(60, 60, 90, 90), 600, 150},  // front legs sweep back first
-    {POSE(80, 80, 60, 60), 600, 100},  // rear follows, body lowers
-    {POSE(175, 175, 5, 5), 1000, 300}, // flat (soft limits keep it off the end stops)
+    {POSE(80, 80, 120, 120), 600, 100}, // rear feet back, body lowers
+    {POSE(175, 175, 175, 175), 1000, 300}, // flat: front feet forward, rear feet back
 };
 
 static bool anim_lie(void)
@@ -93,7 +93,7 @@ static bool anim_stretch(void)
     static const keyframe_t k[] = {
         {POSE(160, 160, 90, 90), 1000, 600}, // front legs reach forward
         {POSE_STAND, 800, 300},
-        {POSE(90, 90, 30, 30), 1000, 600},   // rear legs push back
+        {POSE(90, 90, 150, 150), 1000, 600}, // rear legs push back
         {POSE_STAND, 800, 200},
     };
     return mv_keyframes(k, N(k));
@@ -103,8 +103,8 @@ static bool anim_dance(void)
 {
     // 1. Swagger: diagonal dips
     static const keyframe_t swagger[] = {
-        {POSE(60, 90, 90, 60), 350, 100},
-        {POSE(90, 60, 60, 90), 350, 100},
+        {POSE(60, 90, 90, 105), 350, 100},
+        {POSE(90, 60, 105, 90), 350, 100},
     };
     for (int i = 0; i < 4; i++) {
         if (!mv_keyframes(swagger, N(swagger))) {
@@ -114,9 +114,9 @@ static bool anim_dance(void)
     // 2. Lean forward / back, getting faster
     static const keyframe_t lean[] = {
         {POSE_STAND, 400, 200},
-        {POSE(120, 120, 120, 120), 600, 300}, {POSE(60, 60, 60, 60), 600, 300},
-        {POSE(120, 120, 120, 120), 500, 200}, {POSE(60, 60, 60, 60), 500, 200},
-        {POSE(120, 120, 120, 120), 400, 150}, {POSE(60, 60, 60, 60), 400, 150},
+        {POSE(120, 120, 120, 120), 600, 300}, {POSE(65, 65, 100, 100), 600, 300},
+        {POSE(120, 120, 120, 120), 500, 200}, {POSE(65, 65, 100, 100), 500, 200},
+        {POSE(120, 120, 120, 120), 400, 150}, {POSE(65, 65, 100, 100), 400, 150},
         {POSE_STAND, 500, 300},
     };
     if (!mv_keyframes(lean, N(lean))) {
@@ -125,23 +125,23 @@ static bool anim_dance(void)
     // 3. Lie down with a dramatic hold
     static const keyframe_t down[] = {
         {POSE(60, 60, 90, 90), 500, 150},
-        {POSE(80, 80, 60, 60), 500, 100},
-        {POSE(175, 175, 5, 5), 800, 800},
+        {POSE(80, 80, 120, 120), 500, 100},
+        {POSE(175, 175, 175, 175), 800, 800},
     };
     if (!mv_keyframes(down, N(down))) {
         return false;
     }
     // 4. Floor shimmy
     static const keyframe_t shimmy[] = {
-        {POSE(167, 175, 5, 13), 250, 50},
-        {POSE(175, 167, 13, 5), 250, 50},
+        {POSE(167, 175, 175, 167), 250, 50},
+        {POSE(175, 167, 167, 175), 250, 50},
     };
     for (int i = 0; i < 5; i++) {
         if (!mv_keyframes(shimmy, N(shimmy))) {
             return false;
         }
     }
-    if (!mv_to(POSE(175, 175, 5, 5), 300, EASE_MINJERK) || !mv_hold(400)) {
+    if (!mv_to(POSE(175, 175, 175, 175), 300, EASE_MINJERK) || !mv_hold(400)) {
         return false;
     }
     // 5. Get back up (posture-aware sequence)
@@ -189,11 +189,11 @@ static bool anim_shake(void)
 static bool anim_bow(void)
 {
     static const keyframe_t k[] = {
-        {POSE(150, 150, 80, 80), 900, 400}, // chest down, rear up
-        {POSE(150, 150, 70, 90), 200, 0},   // little rear wag
-        {POSE(150, 150, 90, 70), 200, 0},
-        {POSE(150, 150, 70, 90), 200, 0},
-        {POSE(150, 150, 80, 80), 200, 600},
+        {POSE(150, 150, 100, 100), 900, 400}, // chest down, rear up
+        {POSE(150, 150, 110, 95), 200, 0},  // little rear wag
+        {POSE(150, 150, 95, 110), 200, 0},
+        {POSE(150, 150, 110, 95), 200, 0},
+        {POSE(150, 150, 100, 100), 200, 600},
     };
     return mv_keyframes(k, N(k)) && mv_careful(POSE_STAND);
 }
@@ -223,8 +223,8 @@ static bool anim_sleep(void)
     // Same as lie down, slower; the motion task releases the servos afterwards
     static const keyframe_t k[] = {
         {POSE(60, 60, 90, 90), 800, 200},
-        {POSE(80, 80, 60, 60), 800, 150},
-        {POSE(175, 175, 5, 5), 1300, 500},
+        {POSE(80, 80, 120, 120), 800, 150},
+        {POSE(175, 175, 175, 175), 1300, 500},
     };
     return mv_keyframes(k, N(k));
 }
@@ -278,6 +278,9 @@ static bool osc_run(float total, float freq, float ramp, osc_fn_t fn)
         const float s = env * sinf(TWO_PI * freq * t);
         pose_t p;
         fn(s, env, t, &p);
+        // heavy at the back: keep the rear feet a bit back while dancing (never far forward)
+        p.a[LEG_BL] += 12.0f * env;
+        p.a[LEG_BR] += 12.0f * env;
         mv_write(&p);
     }
 }
@@ -329,7 +332,7 @@ static bool anim_party(void)
         return false;
     }
     static const keyframe_t tada[] = {
-        {POSE(120, 120, 70, 70), 500, 900}, // "ta-da!"
+        {POSE(120, 120, 105, 105), 500, 900}, // "ta-da!"
         {POSE_STAND, 700, 0},
     };
     return mv_keyframes(tada, N(tada));
@@ -338,10 +341,10 @@ static bool anim_party(void)
 static bool anim_pushups(void)
 {
     static const keyframe_t down_up[] = {
-        {POSE(140, 140, 85, 85), 600, 150}, // chest down
-        {POSE(100, 100, 85, 85), 600, 150}, // push up
+        {POSE(140, 140, 95, 95), 600, 150}, // chest down
+        {POSE(100, 100, 95, 95), 600, 150}, // push up
     };
-    if (!mv_to(POSE(100, 100, 85, 85), 500, EASE_MINJERK)) {
+    if (!mv_to(POSE(100, 100, 95, 95), 500, EASE_MINJERK)) {
         return false;
     }
     for (int i = 0; i < 5; i++) {
@@ -361,12 +364,12 @@ static bool anim_play_dead(void)
 {
     static const keyframe_t k[] = {
         {POSE(70, 70, 90, 90), 400, 100},
-        {POSE(80, 80, 60, 60), 450, 50},
-        {POSE(175, 175, 5, 5), 800, 900}, // "bang!"
-        {POSE(175, 175, 22, 5), 150, 150}, // twitch
-        {POSE(175, 175, 5, 5), 150, 300},
-        {POSE(175, 175, 18, 5), 150, 150},
-        {POSE(175, 175, 5, 5), 150, 1500},
+        {POSE(80, 80, 120, 120), 450, 50},
+        {POSE(175, 175, 175, 175), 800, 900}, // "bang!"
+        {POSE(175, 175, 158, 175), 150, 150}, // twitch
+        {POSE(175, 175, 175, 175), 150, 300},
+        {POSE(175, 175, 162, 175), 150, 150},
+        {POSE(175, 175, 175, 175), 150, 1500},
     };
     return mv_keyframes(k, N(k)); // stays down: the next command gets up safely
 }
@@ -408,7 +411,7 @@ static bool anim_rock(void)
         return false;
     }
     static const keyframe_t tada[] = {
-        {POSE(120, 120, 70, 70), 450, 800},
+        {POSE(120, 120, 105, 105), 450, 800},
         {POSE_STAND, 600, 0},
     };
     return mv_keyframes(tada, N(tada));

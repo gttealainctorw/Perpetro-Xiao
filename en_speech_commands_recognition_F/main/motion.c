@@ -209,7 +209,7 @@ static posture_t posture_of(const pose_t *p)
 {
     const float front = (p->a[LEG_FL] + p->a[LEG_FR]) * 0.5f;
     const float rear = (p->a[LEG_BL] + p->a[LEG_BR]) * 0.5f;
-    if (front >= 140.0f && rear <= 40.0f) {
+    if (front >= 140.0f && (rear >= 150.0f || rear <= 40.0f)) {
         return POSTURE_LIE;
     }
     if (rear >= 115.0f && front <= 110.0f) {
@@ -240,28 +240,27 @@ const char *posture_name(posture_t p)
 
 bool mv_stand_safely(void)
 {
-    if (mv_posture() == POSTURE_SIT) {
-        // Getting up from sitting kept flipping the robot over backwards on the real robot, so (as
-        // the owner proposed) it first lies down completely, in the same pose as the "lie"
-        // command, and then gets up exactly as it does after "lie".
-        const pose_t c = mv_pose();
-        const keyframe_t to_lie[] = {
-            {POSE(175, 175, c.a[LEG_BL], c.a[LEG_BR]), 1000, 300}, // chest down
-            {POSE(175, 175, 5, 5), 2000, 400},                     // lie down completely
+    const posture_t ps = mv_posture();
+    const pose_t c = mv_pose();
+    if (ps == POSTURE_SIT || (ps == POSTURE_LIE && c.a[LEG_BL] > 90.0f)) {
+        // The robot is heavy at the back and (checked on video) the rear feet point BACKWARD when
+        // sitting or lying (rear angle > 90). It flipped over backwards whenever the nose rose
+        // before the rear, or a rear foot went forward of vertical. Getting up therefore:
+        //   1) chest down (front feet forward)     2) lift ONLY the rear, feet still a bit back
+        //   3) lift the front -> wide stance       4) small final step to the stand
+        // The rear feet never go forward of vertical and the nose never rises first.
+        const keyframe_t up[] = {
+            {POSE(165, 165, c.a[LEG_BL], c.a[LEG_BR]), 1000, 400},
+            {POSE(165, 165, 100, 100), 2400, 500},
+            {POSE(100, 100, 100, 100), 2000, 300},
+            {POSE_STAND, 600, 200},
         };
-        if (!mv_keyframes(to_lie, sizeof(to_lie) / sizeof(to_lie[0]))) {
-            return false;
-        }
-        // now posture is LIE: fall through to the get-up-from-lying sequence
+        return mv_keyframes(up, sizeof(up) / sizeof(up[0]));
     }
-    if (mv_posture() == POSTURE_LIE) {
-        // Getting up from flat: rear legs push first, then the front legs come under the body
-        static const keyframe_t get_up[] = {
-            {POSE(80, 80, 60, 60), 1100, 250},
-            {POSE(60, 60, 90, 90), 800, 200},
-            {POSE_STAND, 700, 150},
-        };
-        return mv_keyframes(get_up, sizeof(get_up) / sizeof(get_up[0]));
+    if (ps == POSTURE_LIE) {
+        // legacy flat pose with the rear feet tucked forward: rear goes back while lying first
+        const keyframe_t back[] = {{POSE(175, 175, 175, 175), 1500, 300}};
+        return mv_keyframes(back, 1) && mv_stand_safely();
     }
     return mv_careful(POSE_STAND);
 }
